@@ -12,9 +12,10 @@ p{margin:0;color:var(--muted)}header{display:flex;justify-content:space-between;
 .caption{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:7px 20px;flex-wrap:wrap;font-size:.88rem}.key{display:inline-flex;align-items:center;gap:5px;font-weight:700}.swatch{width:16px;height:3px;border-radius:5px;display:inline-block}
 footer{font-size:.86rem;margin-top:10px;display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}footer [role=status]{min-height:1.3em}
 @media(max-width:560px){header{margin-bottom:12px}.caption{padding:8px 10px;gap:5px 10px}.board{border-radius:11px}}
+.play{padding:5px 10px;min-height:40px;border:1px solid var(--line);border-radius:8px;font-size:.87rem}.play[aria-pressed="true"]{background:#e5eff4;border-color:#6f8ba0}
 </style>
 <main>
-<header><div><div class="eyebrow">Волейбол · Тактична дошка</div><h1>Передачі зв’язуючого</h1><p>Вид із лицьової лінії. Перетягни гравця, дугу або кружок на дузі.</p></div>
+<header><div><div class="eyebrow">Волейбол · Тактична дошка</div><h1>Передачі зв’язуючого</h1><p>Перетягни зв’язуючого: центральний зміститься разом із ним, а крайні залишаться на місці. Потягни дугу вгору або вниз, щоб змінити її висоту.</p></div>
 <div class="tools"><button type="button" id="reset">Скинути</button><button type="button" id="download" class="primary">Завантажити PNG</button></div></header>
 <div class="board">
 <svg id="court" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" aria-label="Інтерактивний волейбольний майданчик, вид із лицьової лінії">
@@ -40,20 +41,31 @@ footer{font-size:.86rem;margin-top:10px;display:flex;justify-content:space-betwe
 <g id="trails"></g><g id="players"></g><g id="handles"></g>
 <g id="ball" pointer-events="none"><circle r="9" fill="#ffed8c" stroke="#142d4c" stroke-width="2"/><path d="M-6 -5Q-1 -5 3 8M5 -6Q3 0 -7 3" fill="none" stroke="#142d4c" stroke-width="1.2"/></g>
 </svg>
-<div class="caption"><span class="key"><i class="swatch" style="background:#2457be"></i>Лівий край</span><span class="key"><i class="swatch" style="background:#a75404"></i>Центр</span><span class="key"><i class="swatch" style="background:#007668"></i>Правий край</span></div>
+<div class="caption" role="group" aria-label="Відтворити політ м’яча"><button class="key play" type="button" data-flight="0" aria-label="Показати політ: Лівий край" aria-pressed="false"><span aria-hidden="true">▶</span><i class="swatch" style="background:#2457be"></i>Лівий край</button><button class="key play" type="button" data-flight="1" aria-label="Показати політ: Центр" aria-pressed="false"><span aria-hidden="true">▶</span><i class="swatch" style="background:#a75404"></i>Центр</button><button class="key play" type="button" data-flight="2" aria-label="Показати політ: Правий край" aria-pressed="false"><span aria-hidden="true">▶</span><i class="swatch" style="background:#007668"></i>Правий край</button></div>
 </div>
-<footer><p>Позиції й дуги зберігаються в цьому браузері. З клавіатури: Tab і стрілки.</p><p role="status" id="status"></p></footer>
+<footer><p>Натисни ▶ під майданчиком, щоб побачити політ. Позиції й висоти зберігаються в цьому браузері. З клавіатури: Tab і стрілки.</p><p role="status" id="status"></p></footer>
 </main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), svg=$('court'), ns='http://www.w3.org/2000/svg';
-const KEY='volley-setter-board-v1';
+const KEY='volley-setter-board-v2', OLD_KEY='volley-setter-board-v1';
+const limits={x:[-4.4,4.4],z:[.35,8.6]}, PX_PER_M=43, GRAVITY=9.81;
+const HEIGHT={release:137/PX_PER_M,hit:133/PX_PER_M}, MIN_LIFT=.16, MAX_LIFT=4.2;
 const opts=[{name:'Лівий край',tag:'Л',color:'#2457be'},{name:'Центр',tag:'Ц',color:'#a75404'},{name:'Правий край',tag:'П',color:'#007668'},{name:'Зв’язуючий',tag:'Зв',color:'#174f6c'}];
-const initial={players:[{x:-3.72,z:1.14},{x:-.52,z:.9},{x:3.76,z:1.17},{x:1.02,z:1.33}],arcs:[{x:-10,h:121},{x:0,h:33},{x:24,h:118}]};
+const initial={players:[{x:-3.72,z:1.14},{x:-.52,z:.9},{x:3.76,z:1.17},{x:1.02,z:1.33}],arcs:[{lift:1.69},{lift:.44},{lift:1.53}]};
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const valid=(a,n,keys)=>Array.isArray(a)&&a.length===n&&a.every(o=>o&&keys.every(k=>Number.isFinite(o[k])));
-function restore(){try{const o=JSON.parse(localStorage.getItem(KEY));if(valid(o?.players,4,['x','z'])&&valid(o?.arcs,3,['x','h']))return {players:o.players.map(p=>({x:clamp(p.x,-4.4,4.4),z:clamp(p.z,.35,8.6)})),arcs:o.arcs.map(p=>({x:clamp(p.x,-315,315),h:clamp(p.h,-130,250)}))};}catch{}return structuredClone(initial);}
-let state=restore(), active=null;
+function restore(){
+ try{
+  const newer=localStorage.getItem(KEY), o=JSON.parse(newer??localStorage.getItem(OLD_KEY));
+  if(valid(o?.players,4,['x','z'])&&valid(o?.arcs,3,[newer?'lift':'h'])){
+   return {players:o.players.map(p=>({x:clamp(p.x,...limits.x),z:clamp(p.z,...limits.z)})),
+    arcs:o.arcs.map(p=>({lift:clamp(newer?p.lift:p.h/PX_PER_M/1.58,MIN_LIFT,MAX_LIFT)}))};
+  }
+ }catch{}
+ return structuredClone(initial);
+}
+let state=restore(), active=null, flightFrame=0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}}
 function node(tag,attrs={},parent){const e=document.createElementNS(ns,tag);set(e,attrs);if(parent)parent.append(e);return e;}
 function set(e,attrs){Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));}
@@ -87,24 +99,72 @@ const arcs=opts.slice(0,3).map((o,i)=>{
  const group=node('g',{class:'grab'},$('trails'));group.dataset.kind='arc';group.dataset.index=i;
  const vis=node('path',{fill:'none',stroke:o.color,'stroke-width':5,'stroke-dasharray':'9 8','stroke-linecap':'round','marker-end':'url(#arrow'+i+')','pointer-events':'none'},group);
  const hit=node('path',{fill:'none',stroke:'transparent','stroke-width':34,'pointer-events':'stroke'},group);
- const grip=node('g',{class:'grab',role:'button',tabindex:0,'aria-label':'Змінити дугу: '+o.name},$('handles'));grip.dataset.kind='arc';grip.dataset.index=i;
+ const grip=node('g',{class:'grab',role:'button',tabindex:0,'aria-label':'Змінити висоту передачі: '+o.name},$('handles'));grip.dataset.kind='arc';grip.dataset.index=i;
  node('circle',{r:23,fill:'transparent',stroke:'transparent',class:'focus-ring'},grip);node('circle',{r:10,fill:'white',stroke:o.color,'stroke-width':3},grip);node('circle',{r:3.2,fill:o.color},grip);
  return {vis,hit,grip};
 });
 function pose(i){return ground(state.players[i].x,state.players[i].z);}
-function endpoints(i){const p=pose(3),q=pose(i);return {a:{x:p.x-23*p.f,y:p.y-137*p.f},b:{x:q.x-22*q.f,y:q.y-133*q.f}};}
-function arcMiddle(i){const {a,b}=endpoints(i),v=state.arcs[i];return {x:(a.x+b.x)/2+v.x,y:clamp((a.y+b.y)/2-v.h,52,640)};}
-function moveArc(i,x,y){const {a,b}=endpoints(i);state.arcs[i]={x:clamp(x-(a.x+b.x)/2,-315,315),h:clamp((a.y+b.y)/2-clamp(y,52,640),-130,250)};}
+function movePlayer(i,p){
+ if(i!==3){state.players[i]=p;return;}
+ // Clamp the pair as a unit to preserve their spacing at the court boundary.
+ const setter=state.players[3], center=state.players[1];
+ for(const axis of ['x','z']){
+  const [lo,hi]=limits[axis], delta=clamp(p[axis]-setter[axis],lo-Math.min(setter[axis],center[axis]),hi-Math.max(setter[axis],center[axis]));
+  setter[axis]+=delta;
+  center[axis]+=delta;
+ }
+}
+function project(p){const g=ground(p.x,p.z);return {x:g.x,y:g.y-p.h*PX_PER_M*g.f,f:g.f};}
+function origin(){const p=state.players[3];return {x:p.x-23/72,z:p.z,h:HEIGHT.release};}
+function target(i){const p=state.players[i];return {x:p.x-22/72,z:p.z,h:HEIGHT.hit};}
+function midpoint(a,b){return project({x:(a.x+b.x)/2,z:(a.z+b.z)/2,h:(a.h+b.h)/2});}
+function trajectory(i){
+ const a=origin(), b=target(i), mid=midpoint(a,b);
+ const lift=clamp(state.arcs[i].lift,MIN_LIFT,Math.max(MIN_LIFT,Math.min(MAX_LIFT,(mid.y-46)/(PX_PER_M*mid.f))));
+ const duration=Math.sqrt(8*lift/GRAVITY);
+ return {duration, point(t){
+  // The fraction t is normalized time: constant horizontal velocity, vertical acceleration −g.
+  return project({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,h:a.h+(b.h-a.h)*t+4*lift*t*(1-t)});
+ }};
+}
+function arcMiddle(i){return trajectory(i).point(.5);}
+function moveArc(i,y){
+ const mid=midpoint(origin(),target(i));
+ state.arcs[i].lift=clamp((mid.y-Math.max(y,46))/(PX_PER_M*mid.f),MIN_LIFT,MAX_LIFT);
+}
+function placeBall(p){$('ball').setAttribute('transform','translate('+p.x+' '+p.y+') scale('+p.f+')');}
 function render(){
  players.forEach((g,i)=>{const p=pose(i);g.setAttribute('transform','translate('+p.x+' '+p.y+') scale('+p.f+')');});
- arcs.forEach((obj,i)=>{const {a,b}=endpoints(i),m=arcMiddle(i),cx=2*m.x-(a.x+b.x)/2,cy=2*m.y-(a.y+b.y)/2;const d='M'+a.x+' '+a.y+' Q'+cx+' '+cy+' '+b.x+' '+b.y;obj.vis.setAttribute('d',d);obj.hit.setAttribute('d',d);obj.grip.setAttribute('transform','translate('+m.x+' '+m.y+')');});
- const p=endpoints(0).a;$('ball').setAttribute('transform','translate('+p.x+' '+p.y+')');
+ arcs.forEach((obj,i)=>{
+  const tr=trajectory(i);
+  const d=Array.from({length:73},(_,j)=>{const p=tr.point(j/72);return (j?'L':'M')+p.x.toFixed(3)+' '+p.y.toFixed(3);}).join(' ');
+  obj.vis.setAttribute('d',d);obj.hit.setAttribute('d',d);
+  const m=tr.point(.5);obj.grip.setAttribute('transform','translate('+m.x+' '+m.y+')');
+ });
+ placeBall(project(origin()));
 }
+const flightButtons=[...document.querySelectorAll('[data-flight]')];
+function stopFlight(){
+ cancelAnimationFrame(flightFrame);flightFrame=0;
+ flightButtons.forEach(b=>b.setAttribute('aria-pressed','false'));
+}
+flightButtons.forEach((button,i)=>button.onclick=()=>{
+ stopFlight();
+ const tr=trajectory(i), start=performance.now();
+ button.setAttribute('aria-pressed','true');
+ function frame(now){
+  const u=clamp((now-start)/(tr.duration*1000),0,1);
+  placeBall(tr.point(u));
+  if(u<1)flightFrame=requestAnimationFrame(frame);
+  else{flightFrame=0;button.setAttribute('aria-pressed','false');}
+ }
+ flightFrame=requestAnimationFrame(frame);
+});
 function pointer(e){const m=svg.getScreenCTM();return new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());}
 svg.addEventListener('pointerdown',e=>{
  if(active||e.button!==0)return;
  const target=e.target.closest('[data-kind]');if(!target)return;
- e.preventDefault();
+ e.preventDefault();stopFlight();render();
  const i=Number(target.dataset.index),kind=target.dataset.kind,p=pointer(e),q=kind==='player'?pose(i):arcMiddle(i);
  active={id:e.pointerId,kind,i,dx:p.x-q.x,dy:p.y-q.y};
  svg.setPointerCapture(e.pointerId);svg.classList.add('dragging');
@@ -112,19 +172,20 @@ svg.addEventListener('pointerdown',e=>{
 svg.addEventListener('pointermove',e=>{
  if(!active||e.pointerId!==active.id)return;
  const {kind,i,dx,dy}=active,p=pointer(e);
- if(kind==='player')state.players[i]=unground(p.x-dx,p.y-dy);else moveArc(i,p.x-dx,p.y-dy);
+ if(kind==='player')movePlayer(i,unground(p.x-dx,p.y-dy));else moveArc(i,p.y-dy);
  render();
 });
 function release(e){if(active?.id!==e.pointerId)return;active=null;svg.classList.remove('dragging');save();}
 ['pointerup','pointercancel','lostpointercapture'].forEach(t=>svg.addEventListener(t,release));
 svg.addEventListener('keydown',e=>{
  const v={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key],t=e.target.closest('[data-kind]');if(!v||!t)return;
- e.preventDefault();const i=Number(t.dataset.index),s=e.shiftKey?24:7;
- if(t.dataset.kind==='player'){const p=pose(i);state.players[i]=unground(p.x+v[0]*s,p.y+v[1]*s);}else{const p=arcMiddle(i);moveArc(i,p.x+v[0]*s,p.y+v[1]*s);}
+ e.preventDefault();stopFlight();const i=Number(t.dataset.index),s=e.shiftKey?24:7;
+ if(t.dataset.kind==='player'){const p=pose(i);movePlayer(i,unground(p.x+v[0]*s,p.y+v[1]*s));}else{const p=arcMiddle(i);if(v[1])moveArc(i,p.y+v[1]*s);}
  render();save();
 });
-$('reset').onclick=()=>{state=structuredClone(initial);render();save();$('status').textContent='Початкову схему відновлено.';};
+$('reset').onclick=()=>{stopFlight();state=structuredClone(initial);render();save();$('status').textContent='Початкову схему відновлено.';};
 $('download').onclick=async()=>{
+ stopFlight();render();
  const clone=svg.cloneNode(true);clone.setAttribute('width','1200');clone.setAttribute('height','750');clone.querySelector('#handles').remove();
  const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml;charset=utf-8'}));
  try{const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas');c.width=1800;c.height=1125;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
