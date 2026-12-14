@@ -66,12 +66,12 @@ node('polygon',{points:[pt(-4.5,-9),pt(4.5,-9),pt(4.5,9),pt(-4.5,9)].join(' '),f
 for(const z of [-3,0,3]){const a=ground(-4.5,z),b=ground(4.5,z);node('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#fff','stroke-width':z===3?5:3.5},lines);}
 for(const [z,t] of [[3,'Лінія нападу · 3 м'],[9,'Лицьова лінія']]){const p=ground(0,z);node('rect',{x:p.x-100,y:p.y+(z===3?10:11),width:200,height:27,rx:13.5,fill:'#fff'},lines);label(lines,p.x,p.y+30,t,{'font-size':17});}
 const l=ground(-4.73,0).x,r=ground(4.73,0).x;
-node('rect',{x:l,y:269,width:r-l,height:120,fill:'#e2ecee','fill-opacity':.48},net);
-node('rect',{x:l,y:269,width:r-l,height:120,fill:'url(#net)',stroke:'#385467','stroke-width':2},net);
-node('path',{d:'M'+l+' 269H'+r,stroke:'#fdfdfd','stroke-width':7},net);
-node('path',{d:'M'+l+' 265H'+r,stroke:'#304e62','stroke-width':2},net);
-for(const x of [l,r])node('line',{x1:x,y1:255,x2:x,y2:411,stroke:'#25475d','stroke-width':11,'stroke-linecap':'round'},net);
-for(const x of [ground(-4.5,0).x,ground(4.5,0).x])node('line',{x1:x,y1:229,x2:x,y2:276,stroke:'#a93434','stroke-width':4,'stroke-dasharray':'8 4'},net);
+node('rect',{x:l,y:294,width:r-l,height:95,fill:'#e2ecee','fill-opacity':.48},net);
+node('rect',{x:l,y:294,width:r-l,height:95,fill:'url(#net)',stroke:'#385467','stroke-width':2},net);
+node('path',{d:'M'+l+' 294H'+r,stroke:'#fdfdfd','stroke-width':7},net);
+node('path',{d:'M'+l+' 290H'+r,stroke:'#304e62','stroke-width':2},net);
+for(const x of [l,r])node('line',{x1:x,y1:280,x2:x,y2:411,stroke:'#25475d','stroke-width':11,'stroke-linecap':'round'},net);
+for(const x of [ground(-4.5,0).x,ground(4.5,0).x])node('line',{x1:x,y1:252,x2:x,y2:301,stroke:'#a93434','stroke-width':4,'stroke-dasharray':'8 4'},net);
 const players=opts.map((o,i)=>{
  const g=node('g',{class:'grab',tabindex:0,role:'button','aria-label':'Перемістити: '+o.name},$('players'));g.dataset.kind='player';g.dataset.index=i;
  node('rect',{x:-40,y:-133,width:80,height:167,rx:16,fill:'transparent',stroke:'transparent',class:'focus-ring'},g);
