@@ -16,7 +16,7 @@ footer{font-size:.86rem;margin-top:10px;display:flex;justify-content:space-betwe
 </style>
 <main>
 <header><div><div class="eyebrow">Волейбол · Тактична дошка</div><h1>Передачі зв’язуючого</h1><p>Перетягни зв’язуючого: центральний зміститься разом із ним, а крайні залишаться на місці. Потягни дугу вгору або вниз, щоб змінити її висоту.</p></div>
-<div class="tools"><button type="button" id="near" aria-label="Центральний поруч" aria-pressed="false" aria-describedby="near-help">Центральний поруч<span class="mode-state" id="near-state">Вимк.</span></button><button type="button" id="reset">Скинути</button><button type="button" id="download" class="primary">Завантажити PNG</button></div></header>
+<div class="tools"><button type="button" id="near" aria-label="Центральний поруч" aria-pressed="true" aria-describedby="near-help">Центральний поруч<span class="mode-state" id="near-state">Увімк.</span></button><button type="button" id="reset">Скинути</button><button type="button" id="download" class="primary">Завантажити PNG</button></div></header>
 <p id="near-help" hidden>У середній третині центральний автоматично перемикається ліворуч і праворуч 5 разів за секунду. У крайніх третинах він залишається з боку середини майданчика.</p>
 <div class="board">
 <svg id="court" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" aria-label="Інтерактивний волейбольний майданчик, вид із лицьової лінії">
@@ -54,14 +54,14 @@ const limits={x:[-4.4,4.4],z:[.35,8.6]}, PX_PER_M=43, GRAVITY=9.81;
 const HALF_WIDTH=4.5, THIRD=(2*HALF_WIDTH)/3, NEAR_GAP=1.45, NEAR_DEPTH=.35, SWITCH_MS=200;
 const HEIGHT={release:137/PX_PER_M,hit:133/PX_PER_M}, MIN_LIFT=.16, MAX_LIFT=4.2;
 const opts=[{name:'Лівий край',tag:'Л',color:'#2457be'},{name:'Центр',tag:'Ц',color:'#a75404'},{name:'Правий край',tag:'П',color:'#007668'},{name:'Зв’язуючий',tag:'Зв',color:'#174f6c'}];
-const initial={near:false,side:-1,players:[{x:-3.72,z:1.14},{x:-.52,z:.9},{x:3.76,z:1.17},{x:1.02,z:1.33}],arcs:[{lift:1.69},{lift:.44},{lift:1.53}]};
+const initial={near:true,side:-1,players:[{x:-3.72,z:1.14},{x:-.52,z:.9},{x:3.76,z:1.17},{x:1.02,z:1.33}],arcs:[{lift:1.69},{lift:.44},{lift:1.53}]};
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const valid=(a,n,keys)=>Array.isArray(a)&&a.length===n&&a.every(o=>o&&keys.every(k=>Number.isFinite(o[k])));
 function restore(){
  try{
   const newer=localStorage.getItem(KEY), o=JSON.parse(newer??localStorage.getItem(OLD_KEY));
   if(valid(o?.players,4,['x','z'])&&valid(o?.arcs,3,[newer?'lift':'h'])){
-   return {near:o.near===true,side:o.side===1?1:-1,players:o.players.map(p=>({x:clamp(p.x,...limits.x),z:clamp(p.z,...limits.z)})),
+   return {near:typeof o.near==='boolean'?o.near:initial.near,side:o.side===1?1:-1,players:o.players.map(p=>({x:clamp(p.x,...limits.x),z:clamp(p.z,...limits.z)})),
     arcs:o.arcs.map(p=>({lift:clamp(newer?p.lift:p.h/PX_PER_M/1.58,MIN_LIFT,MAX_LIFT)}))};
   }
  }catch{}
