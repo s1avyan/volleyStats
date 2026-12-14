@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Передачі зв’язуючого | Волейбольна схема</title>
+<meta name="description" content="Інтерактивна схема передач зв’язуючого: налаштуйте розстановку, змініть траєкторії та збережіть схему.">
+<style>
+:root{color-scheme:light;--ink:#12263e;--muted:#43566b;--line:#d6e1e9;--paper:#fff;--bg:#edf4f6;--accent:#164f69}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1140px;margin:auto;padding:clamp(12px,3vw,36px)}h1{font-size:clamp(28px,4vw,48px);line-height:1.08;margin:4px 0 9px;letter-spacing:-.035em}.eyebrow{color:var(--accent);font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.13em}
+p{margin:0;color:var(--muted)}header{display:flex;justify-content:space-between;gap:14px;align-items:end;margin-bottom:18px;flex-wrap:wrap}
+.tools{display:flex;flex-wrap:wrap;gap:8px}button{appearance:none;background:white;border:1px solid #a7bac6;border-radius:10px;color:var(--ink);padding:9px 13px;min-height:44px;font:inherit;font-weight:700;cursor:pointer}button:hover{background:#e5eff4}button.primary{background:#164f69;color:white;border-color:#164f69}button.primary:hover{background:#12394c}button:focus-visible{outline:3px solid #bd590c;outline-offset:3px}
+.board{background:var(--paper);border:1px solid #bcced9;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px #12263e10}.board svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}.grab{cursor:grab}.dragging .grab{cursor:grabbing}.grab:focus{outline:none}.grab:focus-visible .focus-ring{stroke:#101b29;stroke-width:4;stroke-dasharray:4 3}
+.caption{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:7px 20px;flex-wrap:wrap;font-size:.88rem}.key{display:inline-flex;align-items:center;gap:5px;font-weight:700}.swatch{width:16px;height:3px;border-radius:5px;display:inline-block}
+footer{font-size:.86rem;margin-top:10px;display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}footer [role=status]{min-height:1.3em}
+@media(max-width:560px){header{margin-bottom:12px}.caption{padding:8px 10px;gap:5px 10px}.board{border-radius:11px}}
+</style>
+<main>
+<header><div><div class="eyebrow">Волейбол · Тактична дошка</div><h1>Передачі зв’язуючого</h1><p>Вид із лицьової лінії. Перетягни гравця, дугу або кружок на дузі.</p></div>
+<div class="tools"><button type="button" id="reset">Скинути</button><button type="button" id="download" class="primary">Завантажити PNG</button></div></header>
+<div class="board">
+<svg id="court" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" aria-label="Інтерактивний волейбольний майданчик, вид із лицьової лінії">
+<defs>
+ <linearGradient id="wood" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#d0a278"/><stop offset="1" stop-color="#efd0aa"/></linearGradient>
+ <pattern id="net" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M0 0H13M0 0V13" fill="none" stroke="#43596a" stroke-width="1.6"/></pattern>
+ <g id="attack" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M-11 -44L-15 -23 -21 -5 -30 -3M11 -44L16 -23 19 -5 29 -3" stroke="#233e52" stroke-width="10"/>
+  <path d="M-18 -82L-28 -102 -22 -127M16 -82L26 -62 23 -48" stroke="#bd835f" stroke-width="9"/>
+  <path d="M-17 -86Q0 -94 18 -86L12 -43H-12Z" fill="#49677b" stroke="#fff" stroke-width="2"/>
+  <circle cy="-101" r="12" fill="#bd835f"/><path d="M-12 -101A12 12 0 0 1 12 -101L10 -98H-10Z" fill="#233e52"/>
+ </g>
+ <g id="set" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M5 -43L12 -19 25 -5 17 -3M-4 -45L-16 -20 -18 -5 -29 -3" stroke="#122a43" stroke-width="11"/>
+  <path d="M4 -83L-10 -103 -18 -125" stroke="#98684f" stroke-width="8"/>
+  <path d="M-11 -90Q0 -96 12 -86L8 -46H-10Z" fill="#174f6c" stroke="#fff" stroke-width="2"/>
+  <path d="M-1 -116Q9 -115 9 -105Q9 -97 2 -94H-6L-7 -100 -13 -103 -9 -108Q-8 -116 -1 -116Z" fill="#c78d65"/><path d="M-7 -111Q-5 -120 4 -116Q12 -113 9 -102L5 -100 3 -108Z" fill="#16314d"/>
+  <path d="M5 -84L-14 -102 -25 -125" stroke="#c78d65" stroke-width="9"/>
+ </g>
+</defs>
+<rect width="1200" height="750" fill="#edf5f7"/>
+<g id="court-lines"></g><g id="net-layer"></g>
+<g id="trails"></g><g id="players"></g><g id="handles"></g>
+<g id="ball" pointer-events="none"><circle r="9" fill="#ffed8c" stroke="#142d4c" stroke-width="2"/><path d="M-6 -5Q-1 -5 3 8M5 -6Q3 0 -7 3" fill="none" stroke="#142d4c" stroke-width="1.2"/></g>
+</svg>
+<div class="caption"><span class="key"><i class="swatch" style="background:#2457be"></i>Лівий край</span><span class="key"><i class="swatch" style="background:#a75404"></i>Центр</span><span class="key"><i class="swatch" style="background:#007668"></i>Правий край</span></div>
+</div>
+<footer><p>Позиції й дуги зберігаються в цьому браузері. З клавіатури: Tab і стрілки.</p><p role="status" id="status"></p></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), svg=$('court'), ns='http://www.w3.org/2000/svg';
+const KEY='volley-setter-board-v1';
+const opts=[{name:'Лівий край',tag:'Л',color:'#2457be'},{name:'Центр',tag:'Ц',color:'#a75404'},{name:'Правий край',tag:'П',color:'#007668'},{name:'Зв’язуючий',tag:'Зв',color:'#174f6c'}];
+const initial={players:[{x:-3.72,z:1.14},{x:-.52,z:.9},{x:3.76,z:1.17},{x:1.02,z:1.33}],arcs:[{x:-10,h:121},{x:0,h:33},{x:24,h:118}]};
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+const valid=(a,n,keys)=>Array.isArray(a)&&a.length===n&&a.every(o=>o&&keys.every(k=>Number.isFinite(o[k])));
+function restore(){try{const o=JSON.parse(localStorage.getItem(KEY));if(valid(o?.players,4,['x','z'])&&valid(o?.arcs,3,['x','h']))return {players:o.players.map(p=>({x:clamp(p.x,-4.4,4.4),z:clamp(p.z,.35,8.6)})),arcs:o.arcs.map(p=>({x:clamp(p.x,-315,315),h:clamp(p.h,-130,250)}))};}catch{}return structuredClone(initial);}
+let state=restore(), active=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}}
+function node(tag,attrs={},parent){const e=document.createElementNS(ns,tag);set(e,attrs);if(parent)parent.append(e);return e;}
+function set(e,attrs){Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));}
+function label(parent,x,y,text,style={}){const e=node('text',{x,y,'text-anchor':'middle','font-family':'system-ui,sans-serif','font-size':21,'font-weight':700,fill:'#233c50',...style},parent);e.textContent=text;return e;}
+function ground(x,z){const f=1/(1-.045*z);return {x:600+x*72*f,y:399+z*19.2*f,f};}
+function unground(x,y){const d=y-399,z=clamp(d/(19.2+.045*d),.35,8.6);return {x:clamp((x-600)*(1-.045*z)/72,-4.4,4.4),z};}
+function pt(x,z){const p=ground(x,z);return p.x+','+p.y;}
+const lines=$('court-lines'), net=$('net-layer'), defs=svg.querySelector('defs');
+node('polygon',{points:[pt(-4.5,-9),pt(4.5,-9),pt(4.5,9),pt(-4.5,9)].join(' '),fill:'url(#wood)',stroke:'#fff','stroke-width':5},lines);
+for(const z of [-3,0,3]){const a=ground(-4.5,z),b=ground(4.5,z);node('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#fff','stroke-width':z===3?5:3.5},lines);}
+for(const [z,t] of [[3,'Лінія нападу · 3 м'],[9,'Лицьова лінія']]){const p=ground(0,z);node('rect',{x:p.x-100,y:p.y+(z===3?10:11),width:200,height:27,rx:13.5,fill:'#fff'},lines);label(lines,p.x,p.y+30,t,{'font-size':17});}
+const l=ground(-4.73,0).x,r=ground(4.73,0).x;
+node('rect',{x:l,y:269,width:r-l,height:120,fill:'#e2ecee','fill-opacity':.48},net);
+node('rect',{x:l,y:269,width:r-l,height:120,fill:'url(#net)',stroke:'#385467','stroke-width':2},net);
+node('path',{d:'M'+l+' 269H'+r,stroke:'#fdfdfd','stroke-width':7},net);
+node('path',{d:'M'+l+' 265H'+r,stroke:'#304e62','stroke-width':2},net);
+for(const x of [l,r])node('line',{x1:x,y1:255,x2:x,y2:411,stroke:'#25475d','stroke-width':11,'stroke-linecap':'round'},net);
+for(const x of [ground(-4.5,0).x,ground(4.5,0).x])node('line',{x1:x,y1:229,x2:x,y2:276,stroke:'#a93434','stroke-width':4,'stroke-dasharray':'8 4'},net);
+const players=opts.map((o,i)=>{
+ const g=node('g',{class:'grab',tabindex:0,role:'button','aria-label':'Перемістити: '+o.name},$('players'));g.dataset.kind='player';g.dataset.index=i;
+ node('rect',{x:-40,y:-133,width:80,height:167,rx:16,fill:'transparent',stroke:'transparent',class:'focus-ring'},g);
+ node('ellipse',{cy:0,rx:29,ry:6,fill:'#253c50','fill-opacity':.16},g);
+ node('use',{href:i===3?'#set':'#attack','pointer-events':'none'},g);
+ node('rect',{x:i===3?-66:-19,y:8,width:i===3?132:38,height:27,rx:13.5,fill:o.color,stroke:'#fff','stroke-width':1.2},g);
+ label(g,0,27,i===3?o.name:o.tag,{fill:'#fff','font-size':i===3?15:17,'pointer-events':'none'});
+ return g;
+});
+const arcs=opts.slice(0,3).map((o,i)=>{
+ const marker=node('marker',{id:'arrow'+i,viewBox:'0 0 12 12',refX:10,refY:6,markerWidth:3,markerHeight:3,orient:'auto'},defs);
+ node('path',{d:'M0 0L12 6 0 12 3.5 6Z',fill:o.color},marker);
+ const group=node('g',{class:'grab'},$('trails'));group.dataset.kind='arc';group.dataset.index=i;
+ const vis=node('path',{fill:'none',stroke:o.color,'stroke-width':5,'stroke-dasharray':'9 8','stroke-linecap':'round','marker-end':'url(#arrow'+i+')','pointer-events':'none'},group);
+ const hit=node('path',{fill:'none',stroke:'transparent','stroke-width':34,'pointer-events':'stroke'},group);
+ const grip=node('g',{class:'grab',role:'button',tabindex:0,'aria-label':'Змінити дугу: '+o.name},$('handles'));grip.dataset.kind='arc';grip.dataset.index=i;
+ node('circle',{r:23,fill:'transparent',stroke:'transparent',class:'focus-ring'},grip);node('circle',{r:10,fill:'white',stroke:o.color,'stroke-width':3},grip);node('circle',{r:3.2,fill:o.color},grip);
+ return {vis,hit,grip};
+});
+function pose(i){return ground(state.players[i].x,state.players[i].z);}
+function endpoints(i){const p=pose(3),q=pose(i);return {a:{x:p.x-23*p.f,y:p.y-137*p.f},b:{x:q.x-22*q.f,y:q.y-133*q.f}};}
+function arcMiddle(i){const {a,b}=endpoints(i),v=state.arcs[i];return {x:(a.x+b.x)/2+v.x,y:clamp((a.y+b.y)/2-v.h,52,640)};}
+function moveArc(i,x,y){const {a,b}=endpoints(i);state.arcs[i]={x:clamp(x-(a.x+b.x)/2,-315,315),h:clamp((a.y+b.y)/2-clamp(y,52,640),-130,250)};}
+function render(){
+ players.forEach((g,i)=>{const p=pose(i);g.setAttribute('transform','translate('+p.x+' '+p.y+') scale('+p.f+')');});
+ arcs.forEach((obj,i)=>{const {a,b}=endpoints(i),m=arcMiddle(i),cx=2*m.x-(a.x+b.x)/2,cy=2*m.y-(a.y+b.y)/2;const d='M'+a.x+' '+a.y+' Q'+cx+' '+cy+' '+b.x+' '+b.y;obj.vis.setAttribute('d',d);obj.hit.setAttribute('d',d);obj.grip.setAttribute('transform','translate('+m.x+' '+m.y+')');});
+ const p=endpoints(0).a;$('ball').setAttribute('transform','translate('+p.x+' '+p.y+')');
+}
+function pointer(e){const m=svg.getScreenCTM();return new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());}
+svg.addEventListener('pointerdown',e=>{
+ if(active||e.button!==0)return;
+ const target=e.target.closest('[data-kind]');if(!target)return;
+ e.preventDefault();
+ const i=Number(target.dataset.index),kind=target.dataset.kind,p=pointer(e),q=kind==='player'?pose(i):arcMiddle(i);
+ active={id:e.pointerId,kind,i,dx:p.x-q.x,dy:p.y-q.y};
+ svg.setPointerCapture(e.pointerId);svg.classList.add('dragging');
+});
+svg.addEventListener('pointermove',e=>{
+ if(!active||e.pointerId!==active.id)return;
+ const {kind,i,dx,dy}=active,p=pointer(e);
+ if(kind==='player')state.players[i]=unground(p.x-dx,p.y-dy);else moveArc(i,p.x-dx,p.y-dy);
+ render();
+});
+function release(e){if(active?.id!==e.pointerId)return;active=null;svg.classList.remove('dragging');save();}
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>svg.addEventListener(t,release));
+svg.addEventListener('keydown',e=>{
+ const v={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key],t=e.target.closest('[data-kind]');if(!v||!t)return;
+ e.preventDefault();const i=Number(t.dataset.index),s=e.shiftKey?24:7;
+ if(t.dataset.kind==='player'){const p=pose(i);state.players[i]=unground(p.x+v[0]*s,p.y+v[1]*s);}else{const p=arcMiddle(i);moveArc(i,p.x+v[0]*s,p.y+v[1]*s);}
+ render();save();
+});
+$('reset').onclick=()=>{state=structuredClone(initial);render();save();$('status').textContent='Початкову схему відновлено.';};
+$('download').onclick=async()=>{
+ const clone=svg.cloneNode(true);clone.setAttribute('width','1200');clone.setAttribute('height','750');clone.querySelector('#handles').remove();
+ const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml;charset=utf-8'}));
+ try{const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas');c.width=1800;c.height=1125;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG');
+ const file=URL.createObjectURL(blob),a=document.createElement('a');a.href=file;a.download='peredachi-zviazuyuchoho.png';a.click();setTimeout(()=>URL.revokeObjectURL(file),30000);$('status').textContent='Схему збережено як PNG.';
+ }catch{$('status').textContent='Не вдалося створити PNG у цьому браузері.';}finally{URL.revokeObjectURL(url);}
+};
+render();
+</script>
+</html>
