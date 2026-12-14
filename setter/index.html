@@ -17,7 +17,7 @@ footer{font-size:.86rem;margin-top:10px;display:flex;justify-content:space-betwe
 <main>
 <header><div><div class="eyebrow">Волейбол · Тактична дошка</div><h1>Передачі зв’язуючого</h1><p>Перетягни зв’язуючого: центральний зміститься разом із ним, а крайні залишаться на місці. Потягни дугу вгору або вниз, щоб змінити її висоту.</p></div>
 <div class="tools"><button type="button" id="near" aria-label="Центральний поруч" aria-pressed="false" aria-describedby="near-help">Центральний поруч<span class="mode-state" id="near-state">Вимк.</span></button><button type="button" id="reset">Скинути</button><button type="button" id="download" class="primary">Завантажити PNG</button></div></header>
-<p id="near-help" hidden>У середній третині центральний змінює бік із кожним новим перетягуванням. У крайніх третинах він завжди з боку середини майданчика.</p>
+<p id="near-help" hidden>У середній третині центральний автоматично перемикається ліворуч і праворуч 5 разів за секунду. У крайніх третинах він залишається з боку середини майданчика.</p>
 <div class="board">
 <svg id="court" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" aria-label="Інтерактивний волейбольний майданчик, вид із лицьової лінії">
 <defs>
@@ -51,7 +51,7 @@ footer{font-size:.86rem;margin-top:10px;display:flex;justify-content:space-betwe
 const $=id=>document.getElementById(id), svg=$('court'), ns='http://www.w3.org/2000/svg';
 const KEY='volley-setter-board-v2', OLD_KEY='volley-setter-board-v1';
 const limits={x:[-4.4,4.4],z:[.35,8.6]}, PX_PER_M=43, GRAVITY=9.81;
-const HALF_WIDTH=4.5, THIRD=(2*HALF_WIDTH)/3, NEAR_GAP=1.45, NEAR_DEPTH=.35;
+const HALF_WIDTH=4.5, THIRD=(2*HALF_WIDTH)/3, NEAR_GAP=1.45, NEAR_DEPTH=.35, SWITCH_MS=200;
 const HEIGHT={release:137/PX_PER_M,hit:133/PX_PER_M}, MIN_LIFT=.16, MAX_LIFT=4.2;
 const opts=[{name:'Лівий край',tag:'Л',color:'#2457be'},{name:'Центр',tag:'Ц',color:'#a75404'},{name:'Правий край',tag:'П',color:'#007668'},{name:'Зв’язуючий',tag:'Зв',color:'#174f6c'}];
 const initial={near:false,side:-1,players:[{x:-3.72,z:1.14},{x:-.52,z:.9},{x:3.76,z:1.17},{x:1.02,z:1.33}],arcs:[{lift:1.69},{lift:.44},{lift:1.53}]};
@@ -67,7 +67,7 @@ function restore(){
  }catch{}
  return structuredClone(initial);
 }
-let state=restore(), active=null, flightFrame=0;
+let state=restore(), active=null, flightFrame=0, nearTimer=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}}
 function node(tag,attrs={},parent){const e=document.createElementNS(ns,tag);set(e,attrs);if(parent)parent.append(e);return e;}
 function set(e,attrs){Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));}
@@ -117,8 +117,8 @@ function snapCenter(preferred=state.side){
  const s=state.players[3];state.side=forcedSide(s.x)||preferred;
  state.players[1]={x:s.x+state.side*NEAR_GAP,z:clamp(s.z-NEAR_DEPTH,...limits.z)};
 }
-function movePlayer(i,p,preferred){
- if(state.near&&i===3){state.players[3]=p;snapCenter(preferred);return;}
+function movePlayer(i,p){
+ if(state.near&&i===3){state.players[3]=p;snapCenter();return;}
  if(state.near&&i===1){
   const delta=p.x-state.players[3].x;
   snapCenter(Math.abs(delta)>.12?Math.sign(delta):state.side);return;
@@ -153,21 +153,32 @@ function moveArc(i,y){
 function placeBall(p){$('ball').setAttribute('transform','translate('+p.x+' '+p.y+') scale('+p.f+')');}
 function renderMode(){
  $('near').setAttribute('aria-pressed',String(state.near));
- $('near-state').textContent=state.near?(state.side===1?'Праворуч':'Ліворуч'):'Вимк.';
+ $('near-state').textContent=state.near?'Увімк.':'Вимк.';
  $('near-help').hidden=!state.near;
  guides.setAttribute('display',state.near?'inline':'none');
 }
+function renderPlayer(g,i){const p=pose(i);g.setAttribute('transform','translate('+p.x+' '+p.y+') scale('+p.f+')');}
+function renderArc(obj,i){
+ const tr=trajectory(i);
+ const d=Array.from({length:73},(_,j)=>{const p=tr.point(j/72);return (j?'L':'M')+p.x.toFixed(3)+' '+p.y.toFixed(3);}).join(' ');
+ obj.vis.setAttribute('d',d);obj.hit.setAttribute('d',d);
+ const m=tr.point(.5);obj.grip.setAttribute('transform','translate('+m.x+' '+m.y+')');
+}
 function render(){
- renderMode();
- players.forEach((g,i)=>{const p=pose(i);g.setAttribute('transform','translate('+p.x+' '+p.y+') scale('+p.f+')');});
- arcs.forEach((obj,i)=>{
-  const tr=trajectory(i);
-  const d=Array.from({length:73},(_,j)=>{const p=tr.point(j/72);return (j?'L':'M')+p.x.toFixed(3)+' '+p.y.toFixed(3);}).join(' ');
-  obj.vis.setAttribute('d',d);obj.hit.setAttribute('d',d);
-  const m=tr.point(.5);obj.grip.setAttribute('transform','translate('+m.x+' '+m.y+')');
- });
+ renderMode();players.forEach(renderPlayer);arcs.forEach(renderArc);
  placeBall(project(origin()));
 }
+function syncNearTimer(){
+ clearInterval(nearTimer);nearTimer=null;
+ if(!state.near||document.hidden)return;
+ nearTimer=setInterval(()=>{
+  if(forcedSide(state.players[3].x))return;
+  snapCenter(-state.side);
+  // Only redraw the middle player and path; never interrupt a ball already in flight.
+  renderPlayer(players[1],1);renderArc(arcs[1],1);
+ },SWITCH_MS);
+}
+document.addEventListener('visibilitychange',syncNearTimer);
 const flightButtons=[...document.querySelectorAll('[data-flight]')];
 function stopFlight(){
  cancelAnimationFrame(flightFrame);flightFrame=0;
@@ -191,7 +202,7 @@ svg.addEventListener('pointerdown',e=>{
  const target=e.target.closest('[data-kind]');if(!target)return;
  e.preventDefault();stopFlight();render();
  const i=Number(target.dataset.index),kind=target.dataset.kind,p=pointer(e),q=kind==='player'?pose(i):arcMiddle(i);
- active={id:e.pointerId,kind,i,dx:p.x-q.x,dy:p.y-q.y,x:p.x,y:p.y,started:false,side:-state.side};
+ active={id:e.pointerId,kind,i,dx:p.x-q.x,dy:p.y-q.y,x:p.x,y:p.y,started:false};
  svg.setPointerCapture(e.pointerId);svg.classList.add('dragging');
 });
 svg.addEventListener('pointermove',e=>{
@@ -201,7 +212,7 @@ svg.addEventListener('pointermove',e=>{
   if(Math.hypot(p.x-active.x,p.y-active.y)<2)return;
   active.started=true;
  }
- if(kind==='player')movePlayer(i,unground(p.x-dx,p.y-dy),state.near&&i===3?active.side:undefined);else moveArc(i,p.y-dy);
+ if(kind==='player')movePlayer(i,unground(p.x-dx,p.y-dy));else moveArc(i,p.y-dy);
  render();
 });
 function release(e){if(active?.id!==e.pointerId)return;active=null;svg.classList.remove('dragging');save();}
@@ -218,9 +229,9 @@ svg.addEventListener('keydown',e=>{
 $('near').onclick=()=>{
  stopFlight();state.near=!state.near;
  if(state.near)snapCenter(state.players[1].x>state.players[3].x?1:-1);
- render();save();
+ render();save();syncNearTimer();
 };
-$('reset').onclick=()=>{stopFlight();const near=state.near;state=structuredClone(initial);state.near=near;if(near)snapCenter();render();save();$('status').textContent='Початкову схему відновлено.';};
+$('reset').onclick=()=>{stopFlight();const near=state.near;state=structuredClone(initial);state.near=near;if(near)snapCenter();render();save();syncNearTimer();$('status').textContent='Початкову схему відновлено.';};
 $('download').onclick=async()=>{
  stopFlight();render();
  const clone=svg.cloneNode(true);clone.setAttribute('width','1200');clone.setAttribute('height','750');clone.querySelector('#handles').remove();
@@ -231,6 +242,6 @@ $('download').onclick=async()=>{
  }catch{$('status').textContent='Не вдалося створити PNG у цьому браузері.';}finally{URL.revokeObjectURL(url);}
 };
 if(state.near)snapCenter();
-render();
+render();syncNearTimer();
 </script>
 </html>
